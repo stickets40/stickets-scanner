@@ -1,7 +1,7 @@
 import * as ed from "@noble/ed25519";
 import { sha512 } from "@noble/hashes/sha2";
 import { base64urlEncode, ticketHash } from "@/lib/hash";
-import type { ManifestPage } from "@/types/verdict.types";
+import type { ManifestPage, ManifestRowStatus } from "@/types/verdict.types";
 
 ed.etc.sha512Sync = (...m) => sha512(ed.etc.concatBytes(...m));
 
@@ -45,7 +45,7 @@ export function makePage(
   };
 }
 
-export const row = (tokenId: string, tt = 1, v = 1, s: "valid" | "used" = "valid", n = "Alice") => ({
+export const row = (tokenId: string, tt = 1, v = 1, s: ManifestRowStatus = "valid", n = "Alice") => ({
   h: ticketHash(tokenId),
   tt,
   v,

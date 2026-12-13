@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import ScanResultComponent from "@/components/scanner/scan-result.component";
-import type { Verdict } from "@/types/verdict.types";
+import { invalidMessage, type Verdict } from "@/types/verdict.types";
 
 const renderVerdict = (verdict: Verdict, over: Partial<React.ComponentProps<typeof ScanResultComponent>> = {}) => {
   const props = {
@@ -93,6 +93,12 @@ describe("ScanResultComponent", () => {
     expect(props.onChoose).toHaveBeenCalledWith("admit");
     fireEvent.click(screen.getByRole("button", { name: "Deny" }));
     expect(props.onChoose).toHaveBeenCalledWith("deny");
+  });
+
+  it("a voided ticket says VOIDED and why", () => {
+    renderVerdict({ kind: "invalid", scanId: "s", source: "offline", code: "TICKET_VOIDED", message: invalidMessage("TICKET_VOIDED") });
+    expect(screen.getByText("VOIDED")).toBeInTheDocument();
+    expect(screen.getByText(/Ticket cancelled or refunded/)).toBeInTheDocument();
   });
 
   it("outside window says the ticket was not consumed", () => {

@@ -75,6 +75,14 @@ describe("decide — offline rulebook", () => {
     expect(decide(base({ lookup: lookupOf(rowOf({ localUsedAt: "t", localDeviceId: "dev-1" }), "used_local") }))).toMatchObject({ plan: "already_used", sameDevice: true, usedAt: "t" });
     expect(decide(base({ lookup: lookupOf(rowOf({ localUsedAt: "t", localDeviceId: "dev-2" }), "used_local") }))).toMatchObject({ plan: "already_used", sameDevice: false });
   });
+  it("voided (refunded / event cancelled) → TICKET_VOIDED, with the same QR number, ahead of stale and used", () => {
+    expect(decide(base({ lookup: lookupOf(rowOf({ s: "voided" }), "voided") }))).toEqual({ plan: "invalid", code: "TICKET_VOIDED" });
+    expect(decide(base({ lookup: lookupOf(rowOf({ s: "voided", v: 2 }), "voided") }))).toEqual({ plan: "invalid", code: "TICKET_VOIDED" });
+    expect(decide(base({ lookup: lookupOf(rowOf({ s: "voided", localUsedAt: "t", localDeviceId: "dev-1" }), "voided") }))).toEqual({
+      plan: "invalid",
+      code: "TICKET_VOIDED",
+    });
+  });
   it("10 ticket type not allowed here → wrong_scanner", () => {
     expect(decide(base({ manifest: { ...manifest, allowedTicketTypeIds: [2] } }))).toMatchObject({ plan: "wrong_scanner", ticketTypeId: 1, ticket: { ticketTypeName: "GA" } });
   });

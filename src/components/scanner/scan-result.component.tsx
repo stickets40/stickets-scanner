@@ -69,6 +69,8 @@ function invalidWord(code: string): string {
       return "OLD FORMAT";
     case "WRONG_EVENT":
       return "WRONG EVENT";
+    case "TICKET_VOIDED":
+      return "VOIDED";
     default:
       return "NO";
   }

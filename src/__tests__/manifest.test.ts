@@ -5,6 +5,7 @@ import {
   getManifestMeta,
   lookupTicket,
   manifestAgeLabel,
+  manifestCounts,
   markUsedLocally,
   ManifestSyncError,
   searchManifestByName,
@@ -72,6 +73,25 @@ describe("manifest", () => {
 
     await clearLocalUsed(h);
     expect((await lookupTicket(h)).effectiveStatus).toBe("used");
+  });
+
+  it("a delta can void a ticket without changing its QR number: voided wins over a local mark and is counted", async () => {
+    await syncManifestFull(fetchersFrom([makePage({ pubB64: kp.pubB64, tickets: [row(TOKEN), row(TOKEN_2)] })]));
+    const h = ticketHash(TOKEN);
+    await markUsedLocally(h, { deviceId: "dev-1", scanId: "s1", at: "2026-09-05T18:01:00.000Z" });
+
+    // Refunded after the last full sync: same v, status voided.
+    await syncManifestDelta(fetchersFrom([], [makePage({ pubB64: kp.pubB64, tickets: [row(TOKEN, 1, 1, "voided")], since: "x" })]));
+    const after = await lookupTicket(h);
+    expect(after.effectiveStatus).toBe("voided");
+    expect(after.entry).toMatchObject({ v: 1, s: "voided", localUsedAt: null });
+    expect(await manifestCounts()).toEqual({ total: 2, used: 0, usedLocal: 0, voided: 1 });
+  });
+
+  it("an unknown row status still fails the sync (the backend must not send one before the scanner knows it)", async () => {
+    await expect(
+      syncManifestFull(fetchersFrom([makePage({ pubB64: kp.pubB64, tickets: [{ ...row(TOKEN), s: "refunded" as never }] })]))
+    ).rejects.toThrow();
   });
 
   it("delta adds new rows, refreshes the header (window override) and advances syncedAt", async () => {

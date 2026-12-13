@@ -1,4 +1,4 @@
-import { manifestPageSchema, type ManifestPage } from "@/types/verdict.types";
+import { manifestPageSchema, type ManifestPage, type ManifestRowStatus } from "@/types/verdict.types";
 import {
   deleteMeta,
   getMeta,
@@ -41,7 +41,7 @@ export interface ManifestRow {
   h: string;
   tt: number;
   v: number;
-  s: "valid" | "used";
+  s: ManifestRowStatus;
   n: string;
   gen: number;
   localUsedAt?: string | null;
@@ -49,7 +49,7 @@ export interface ManifestRow {
   localDeviceId?: string | null;
 }
 
-export type EffectiveStatus = "valid" | "used" | "used_local" | "missing";
+export type EffectiveStatus = "valid" | "used" | "used_local" | "voided" | "missing";
 
 export interface LookupResult {
   entry: ManifestRow | null;
@@ -267,13 +267,16 @@ export async function lookupTicket(h: string, nowMs = clockNow()): Promise<Looku
     getManifestMeta(),
     withTx(STORE_MANIFEST, "readonly", (t) => reqToPromise(t.objectStore(STORE_MANIFEST).get(h))) as Promise<ManifestRow | undefined>,
   ]);
+  // "voided" wins over any local admission mark: the server has cancelled the ticket.
   const effectiveStatus: EffectiveStatus = !entry
     ? "missing"
-    : entry.s === "used"
-      ? "used"
-      : entry.localUsedAt
-        ? "used_local"
-        : "valid";
+    : entry.s === "voided"
+      ? "voided"
+      : entry.s === "used"
+        ? "used"
+        : entry.localUsedAt
+          ? "used_local"
+          : "valid";
   return { entry: entry ?? null, meta, effectiveStatus, ageMs: manifestAgeMs(meta, nowMs) };
 }
 
@@ -316,15 +319,17 @@ export async function searchManifestByName(query: string, limit = 10): Promise<M
     .slice(0, limit);
 }
 
-export async function manifestCounts(): Promise<{ total: number; used: number; usedLocal: number }> {
+export async function manifestCounts(): Promise<{ total: number; used: number; usedLocal: number; voided: number }> {
   const all = (await withTx(STORE_MANIFEST, "readonly", (t) => reqToPromise(t.objectStore(STORE_MANIFEST).getAll()))) as ManifestRow[];
   let used = 0;
   let usedLocal = 0;
+  let voided = 0;
   for (const r of all) {
-    if (r.s === "used") used += 1;
+    if (r.s === "voided") voided += 1;
+    else if (r.s === "used") used += 1;
     else if (r.localUsedAt) usedLocal += 1;
   }
-  return { total: all.length, used, usedLocal };
+  return { total: all.length, used, usedLocal, voided };
 }
 
 export async function clearManifest(): Promise<void> {

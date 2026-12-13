@@ -86,6 +86,9 @@ export function decide(input: DecideInput): OfflinePlan {
     ticketTypeId: entry.tt,
     tokenId: parsed.tokenId,
   };
+  // The server cancelled this ticket (refunded, or its event cancelled). A
+  // ticket's QR never changes, so the status refuses it, whatever the code says.
+  if (lookup?.effectiveStatus === "voided") return { plan: "invalid", code: "TICKET_VOIDED" };
   if (parsed.qrv < entry.v) return { plan: "invalid", code: "STALE_QR" };
   if (parsed.qrv > entry.v) {
     // The code is newer than our copy of the ticket (transferred since the

@@ -68,6 +68,7 @@ export const INVALID_CODES = [
   "TICKET_IN_TRANSFER",
   "EVENT_INACTIVE",
   "LEGACY_FORMAT_REJECTED",
+  "TICKET_VOIDED",
 ] as const;
 export type InvalidCode = (typeof INVALID_CODES)[number];
 
@@ -150,11 +151,19 @@ export const liveStatsSchema = z.object({
 });
 export type LiveStats = z.infer<typeof liveStatsSchema>;
 
+/**
+ * Row status. "voided" = the server cancelled the ticket (refunded, or its
+ * event cancelled). A ticket's QR never changes, so a voided ticket is refused
+ * by this status, not by a changed code. Any other value still fails the parse.
+ */
+export const MANIFEST_ROW_STATUSES = ["valid", "used", "voided"] as const;
+export type ManifestRowStatus = (typeof MANIFEST_ROW_STATUSES)[number];
+
 export const manifestTicketSchema = z.object({
   h: z.string().length(22),
   tt: z.number(),
   v: z.number(),
-  s: z.enum(["valid", "used"]),
+  s: z.enum(MANIFEST_ROW_STATUSES),
   n: z.string(),
 });
 export const manifestPageSchema = z.object({
@@ -246,6 +255,7 @@ export const INVALID_MESSAGES: Record<InvalidCode, string> = {
   TICKET_IN_TRANSFER: "Ticket is being transferred",
   EVENT_INACTIVE: "Event is not open for scanning",
   LEGACY_FORMAT_REJECTED: "Outdated QR — ask them to refresh their ticket",
+  TICKET_VOIDED: "Ticket cancelled or refunded",
 };
 
 export function invalidMessage(code: string, fallback?: string): string {
