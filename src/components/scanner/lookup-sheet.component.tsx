@@ -201,7 +201,11 @@ const LookupSheetComponent = ({ open, onClose, onCheckedIn }: LookupSheetProps) 
                     <p className="truncate text-sm font-medium text-ink">{row.n || "Unknown"}</p>
                     <p className="truncate text-xs text-ink-muted">Type #{row.tt} · offline data</p>
                   </div>
-                  <TagPill tag={row.s === "used" || row.localUsedAt ? "Used" : "Valid"} variant={row.s === "used" || row.localUsedAt ? "used" : "admit"} size="xs" />
+                  {row.s === "voided" ? (
+                    <TagPill tag="Voided" variant="invalid" size="xs" />
+                  ) : (
+                    <TagPill tag={row.s === "used" || row.localUsedAt ? "Used" : "Valid"} variant={row.s === "used" || row.localUsedAt ? "used" : "admit"} size="xs" />
+                  )}
                 </li>
               );
             })}
@@ -225,6 +229,8 @@ function statusLabel(status: string): string {
     case "reselling":
     case "gifting":
       return "In transfer";
+    case "voided":
+      return "Voided";
     default:
       return status;
   }

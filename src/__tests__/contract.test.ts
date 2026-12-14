@@ -57,6 +57,14 @@ describe("server verdict contract (Phase 2 union)", () => {
     expect(() => manifestPageSchema.parse(makePage({ pubB64: "k", tickets: [{ h: "short", tt: 1, v: 1, s: "valid", n: "x" }] }))).toThrow();
     expect(manifestPageSchema.parse(makePage({ pubB64: "k" })).qrFormat).toBe("ST3");
   });
+
+  it("manifest row status: valid, used and voided parse; anything else fails", () => {
+    const h = "a".repeat(22);
+    for (const s of ["valid", "used", "voided"] as const) {
+      expect(manifestPageSchema.parse(makePage({ pubB64: "k", tickets: [{ h, tt: 1, v: 1, s, n: "x" }] })).tickets[0].s).toBe(s);
+    }
+    expect(() => manifestPageSchema.parse(makePage({ pubB64: "k", tickets: [{ h, tt: 1, v: 1, s: "refunded" as never, n: "x" }] }))).toThrow();
+  });
 });
 
 describe("login contract", () => {
